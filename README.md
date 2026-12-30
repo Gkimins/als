@@ -1,18 +1,22 @@
-[![docker image build](https://github.com/wikihost-opensource/als/actions/workflows/docker-image.yml/badge.svg)](https://github.com/wikihost-opensource/als/actions/workflows/docker-image.yml)
+[![docker image build](https://github.com/Gkimins/als/actions/workflows/docker-image.yml/badge.svg)](https://github.com/Gkimins/als/actions/workflows/docker-image.yml)
 
 
 Language: English | [简体中文](README_zh_CN.md)
 
 # ALS - Another Looking-glass Server
 
+> This is a fork of [wikihost-opensource/als](https://github.com/wikihost-opensource/als). See [Changes in this fork](#changes-in-this-fork).
+
 ## Quick start
 ```
-docker run -d --name looking-glass --restart always --network host wikihostinc/looking-glass-server
+docker run -d --name looking-glass --restart always --network host ghcr.io/gkimins/als:latest
 ```
 
-[DEMO](http://lg.hk1-bgp.hkg.50network.com/)
+Images are published to [GitHub Container Registry](https://github.com/Gkimins/als/pkgs/container/als) for `linux/amd64` and `linux/arm64`. Tags: `latest` (the `master` branch), `<git tag>` for releases, and `sha-<commit>` for a specific build.
 
-If you don't want to use Docker , you can use the [compiled server](https://github.com/wikihost-opensource/als/releases)
+[DEMO](http://lg.hk1-bgp.hkg.50network.com/) (upstream demo)
+
+If you don't want to use Docker , you can use the [compiled server](https://github.com/Gkimins/als/releases)
 
 ## Host Requirements
  - RAM: 32MB or more
@@ -27,7 +31,7 @@ docker run -d \
     -e HTTP_PORT=8080 \
     --restart always \
     --network host \
-    wikihostinc/looking-glass-server
+    ghcr.io/gkimins/als:latest
 ``` 
 
 ## Environment variable table
@@ -52,12 +56,20 @@ docker run -d \
 
 ## Features
 - [x] HTML 5 Speed Test
+- [x] File download test / 100MB file upload test
 - [x] Ping - IPv4 / IPv6
 - [x] iPerf3 server
 - [x] Streaming traffic graph
 - [x] Speedtest.net Client
 - [x] Online shell box (limited commands)
 - [x] [NextTrace](https://github.com/nxtrace/NTrace-core) Support
+
+## Changes in this fork
+- **100MB upload test**: a "File Upload Test" button under the file download test. The browser uploads 100MB to `POST /session/<id>/speedtest/upload/100MB` and shows progress, live speed and a final Mbps result timed by the server. It is controlled by the same switch as the file download test and uses the same queue.
+- **Docker image on GHCR**: `.github/workflows/docker-image.yml` builds multi-arch images and pushes them to `ghcr.io/gkimins/als` on every push to `master`, on tags, weekly and on manual runs. Pull requests build without pushing.
+- **Reproducible UI build**: `ui/package-lock.json` is committed and the Dockerfiles and release workflow use `npm ci`. `vue3-apexcharts` is pinned to `~1.4.4`, because newer versions require apexcharts 4+ and broke the build.
+- **Translation fix**: the swapped zh-CN upload/download labels in the HTML5 speed test are corrected.
+
 ## Thanks to
 https://github.com/librespeed/speedtest
 

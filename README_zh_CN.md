@@ -1,18 +1,22 @@
-[![docker image build](https://github.com/wikihost-opensource/als/actions/workflows/docker-image.yml/badge.svg)](https://github.com/wikihost-opensource/als/actions/workflows/docker-image.yml)
+[![docker image build](https://github.com/Gkimins/als/actions/workflows/docker-image.yml/badge.svg)](https://github.com/Gkimins/als/actions/workflows/docker-image.yml)
 
 
 语言: [English](README.md) | 简体中文
 
 # ALS - 另一个 Looking-glass 服务器
 
+> 本仓库是 [wikihost-opensource/als](https://github.com/wikihost-opensource/als) 的分支，参见 [本分支的改动](#本分支的改动)。
+
 ## 快速开始 (Docker 环境)
 ```
-docker run -d --name looking-glass --restart always --network host wikihostinc/looking-glass-server
+docker run -d --name looking-glass --restart always --network host ghcr.io/gkimins/als:latest
 ```
 
-[DEMO](http://lg.hk1-bgp.hkg.50network.com/)
+镜像发布在 [GitHub Container Registry](https://github.com/Gkimins/als/pkgs/container/als)，支持 `linux/amd64` 和 `linux/arm64`。标签：`latest`（`master` 分支）、发布版本的 `<git 标签>`，以及对应某次构建的 `sha-<提交>`。
 
-如果不想使用 Docker , 您可以使用编译好的[服务器端](https://github.com/wikihost-opensource/als/releases)
+[DEMO](http://lg.hk1-bgp.hkg.50network.com/)（上游演示站）
+
+如果不想使用 Docker , 您可以使用编译好的[服务器端](https://github.com/Gkimins/als/releases)
 
 ## 配置要求
  - 内存: 32MB 或更好
@@ -27,7 +31,7 @@ docker run -d \
     -e HTTP_PORT=8080 \
     --restart always \
     --network host \
-    wikihostinc/looking-glass-server
+    ghcr.io/gkimins/als:latest
 ``` 
 
 ## 环境变量表
@@ -52,12 +56,20 @@ docker run -d \
 
 ## 功能
 - [x] HTML 5 速度测试
+- [x] 文件下载测试 / 100MB 文件上传测试
 - [x] Ping - IPv4 / IPv6
 - [x] iPerf3 服务器控制
 - [x] 实时网卡流量显示
 - [x] Speedtest.net 客户端
 - [x] 在线 shell 盒子 (限制命令)
 - [x] [NextTrace](https://github.com/nxtrace/NTrace-core) 支持
+
+## 本分支的改动
+- **100MB 上传测试**：在文件下载测试下方新增“文件上传测试”按钮。浏览器向 `POST /session/<id>/speedtest/upload/100MB` 上传 100MB 数据，显示进度、实时速度，以及由服务器计时得出的最终 Mbps。与文件下载测试使用同一个功能开关和同一个排队队列。
+- **Docker 镜像发布到 GHCR**：`.github/workflows/docker-image.yml` 构建多架构镜像，并在每次推送到 `master`、推送标签、每周定时以及手动触发时推送到 `ghcr.io/gkimins/als`。Pull Request 只构建、不推送。
+- **可复现的 UI 构建**：提交了 `ui/package-lock.json`，Dockerfile 和发布工作流改用 `npm ci`。`vue3-apexcharts` 固定为 `~1.4.4`，因为新版本需要 apexcharts 4+，会导致构建失败。
+- **翻译修正**：修正了 HTML5 测速中文界面里上行/下行标签颠倒的问题。
+
 ## Thanks to
 https://github.com/librespeed/speedtest
 
