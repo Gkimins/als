@@ -48,6 +48,7 @@ func SetupHttpRoute(e *gin.Engine) {
 	{
 		if config.Config.FeatureFileSpeedtest {
 			speedtestRoute.GET("/file/:filename", speedtest.HandleFakeFile)
+			speedtestRoute.POST("/upload/:size", speedtest.HandleUploadTest)
 		}
 
 		if config.Config.FeatureLibrespeed {

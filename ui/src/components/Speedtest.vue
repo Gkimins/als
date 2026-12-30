@@ -1,6 +1,7 @@
 <script setup>
 import FileSpeedtest from '@/components/Speedtest/FileSpeedtest.vue'
 import Librespeed from '@/components/Speedtest/Librespeed.vue'
+import UploadSpeedtest from '@/components/Speedtest/UploadSpeedtest.vue'
 import { useAppStore } from '@/stores/app'
 const appStore = useAppStore()
 </script>
@@ -11,5 +12,7 @@ const appStore = useAppStore()
     <Librespeed v-if="appStore.config.feature_librespeed" />
     <n-divider v-if="appStore.config.feature_filespeedtest && appStore.config.feature_librespeed" />
     <FileSpeedtest v-if="appStore.config.feature_filespeedtest" />
+    <n-divider v-if="appStore.config.feature_filespeedtest" />
+    <UploadSpeedtest v-if="appStore.config.feature_filespeedtest" />
   </n-card>
 </template>
