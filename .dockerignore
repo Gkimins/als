@@ -2,7 +2,6 @@
 **/ip.mmdb
 **/.DS_Store
 **/node_modules
-**/package-lock.json
 ui/public/speedtest_worker.js
 backend/app/webspaces/speedtest-static/*
 modules/speedtest/*

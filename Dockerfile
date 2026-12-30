@@ -1,7 +1,7 @@
 FROM node:lts-alpine as builderNodeJSCache
-ADD ui/package.json /app/package.json
+ADD ui/package.json ui/package-lock.json /app/
 WORKDIR /app
-RUN npm i
+RUN npm ci
 
 FROM node:lts-alpine as builderNodeJS
 ADD ui /app
