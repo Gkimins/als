@@ -16,7 +16,35 @@ docker run -d --name looking-glass --restart always --network host ghcr.io/gkimi
 
 [DEMO](http://lg.hk1-bgp.hkg.50network.com/)（上游演示站）
 
-如果不想使用 Docker , 您可以使用编译好的[服务器端](https://github.com/Gkimins/als/releases)
+如果不想使用 Docker，请参见 [不使用 Docker 运行](#不使用-docker-运行)。
+
+## 不使用 Docker 运行
+每个 [Release](https://github.com/Gkimins/als/releases) 都提供静态编译的 Linux 安装包（amd64 / arm64），已内置网页界面，不需要 Docker，也不依赖任何系统库。
+
+```
+# ARM 服务器请使用 als-linux-arm64.tar.gz
+curl -fLO https://github.com/Gkimins/als/releases/latest/download/als-linux-amd64.tar.gz
+tar xzf als-linux-amd64.tar.gz
+cd als-linux-amd64
+sudo ./install.sh --port 8080 --with-tools
+```
+
+`install.sh` 会安装 `/usr/local/bin/als`，创建 `/etc/als/als.env`，并启动名为 `als` 的 systemd 服务。服务以无特权的 `als` 用户运行，只授予 ping 和监听 1024 以下端口所需的权限。选项：
+
+| 选项             | 说明                                                                                     |
+| ---------------- | ---------------------------------------------------------------------------------------- |
+| `--port N`       | HTTP 端口（默认 80）                                                                     |
+| `--listen-ip IP` | 只监听这个地址（默认：全部）                                                             |
+| `--with-tools`   | 同时安装 iperf3、mtr、traceroute、ping（通过包管理器）以及 nexttrace 和 speedtest.net CLI |
+| `--no-service`   | 只安装程序和配置，不创建 systemd 服务                                                    |
+
+- 修改配置：编辑 `/etc/als/als.env`（变量与[下方环境变量表](#环境变量表)相同），然后执行 `sudo systemctl restart als`。
+- 查看日志：`journalctl -u als -f`
+- 升级：运行新版本安装包中的 `install.sh`，已有的 `als.env` 会保留。
+- 卸载：`sudo ./uninstall.sh`（加 `--purge` 会同时删除配置和 `als` 用户）。
+- 不安装直接试用：`sudo HTTP_PORT=8080 ./als`，以 root 运行才能使用 ping。
+- 如果没有安装对应工具（iperf3、mtr、traceroute、nexttrace、speedtest），相关功能会被隐藏，或在网页 shell 中提示未安装。
+- 每个 Release 也附带 macOS 版本的程序。
 
 ## 配置要求
  - 内存: 32MB 或更好
@@ -69,6 +97,7 @@ docker run -d \
 - **Docker 镜像发布到 GHCR**：`.github/workflows/docker-image.yml` 构建多架构镜像，并在每次推送到 `master`、推送标签、每周定时以及手动触发时推送到 `ghcr.io/gkimins/als`。Pull Request 只构建、不推送。
 - **可复现的 UI 构建**：提交了 `ui/package-lock.json`，Dockerfile 和发布工作流改用 `npm ci`。`vue3-apexcharts` 固定为 `~1.4.4`，因为新版本需要 apexcharts 4+，会导致构建失败。
 - **翻译修正**：修正了 HTML5 测速中文界面里上行/下行标签颠倒的问题。
+- **无需 Docker 安装**：Release 中提供静态编译的程序，以及包含 `install.sh`（systemd 服务、`--port`、`--listen-ip`、`--with-tools`）和 `uninstall.sh` 的 `als-linux-*.tar.gz` 安装包。`als --version` 可显示版本号。
 
 ## Thanks to
 https://github.com/librespeed/speedtest

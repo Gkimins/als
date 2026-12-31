@@ -16,7 +16,35 @@ Images are published to [GitHub Container Registry](https://github.com/Gkimins/a
 
 [DEMO](http://lg.hk1-bgp.hkg.50network.com/) (upstream demo)
 
-If you don't want to use Docker , you can use the [compiled server](https://github.com/Gkimins/als/releases)
+If you don't want to use Docker, see [Run without Docker](#run-without-docker).
+
+## Run without Docker
+Each [release](https://github.com/Gkimins/als/releases) has a static Linux package (amd64 / arm64) with the web UI built in. It doesn't need Docker or any libraries.
+
+```
+# use als-linux-arm64.tar.gz on ARM servers
+curl -fLO https://github.com/Gkimins/als/releases/latest/download/als-linux-amd64.tar.gz
+tar xzf als-linux-amd64.tar.gz
+cd als-linux-amd64
+sudo ./install.sh --port 8080 --with-tools
+```
+
+`install.sh` installs `/usr/local/bin/als`, creates `/etc/als/als.env` and starts a systemd service `als`. The service runs as an unprivileged `als` user with only the permissions ping and ports below 1024 need. Options:
+
+| Option           | Description                                                                                          |
+| ---------------- | ---------------------------------------------------------------------------------------------------- |
+| `--port N`       | HTTP port (default 80)                                                                               |
+| `--listen-ip IP` | Only listen on this address (default: all)                                                           |
+| `--with-tools`   | Also install iperf3, mtr, traceroute, ping (package manager), nexttrace and the speedtest.net CLI    |
+| `--no-service`   | Only install the binary and config, no systemd service                                               |
+
+- Change settings: edit `/etc/als/als.env` (the same variables as the [table below](#environment-variable-table)), then `sudo systemctl restart als`.
+- Logs: `journalctl -u als -f`
+- Upgrade: run `install.sh` from a newer package. Your `als.env` is kept.
+- Uninstall: `sudo ./uninstall.sh` (add `--purge` to also delete the config and the `als` user).
+- Try it without installing: `sudo HTTP_PORT=8080 ./als`. It runs as root so ping works.
+- Features whose tool isn't installed (iperf3, mtr, traceroute, nexttrace, speedtest) are hidden or report "not installed" in the web shell.
+- Binaries for macOS are also attached to each release.
 
 ## Host Requirements
  - RAM: 32MB or more
@@ -69,6 +97,7 @@ docker run -d \
 - **Docker image on GHCR**: `.github/workflows/docker-image.yml` builds multi-arch images and pushes them to `ghcr.io/gkimins/als` on every push to `master`, on tags, weekly and on manual runs. Pull requests build without pushing.
 - **Reproducible UI build**: `ui/package-lock.json` is committed and the Dockerfiles and release workflow use `npm ci`. `vue3-apexcharts` is pinned to `~1.4.4`, because newer versions require apexcharts 4+ and broke the build.
 - **Translation fix**: the swapped zh-CN upload/download labels in the HTML5 speed test are corrected.
+- **Docker-free install**: releases include static binaries and `als-linux-*.tar.gz` packages with `install.sh` (systemd service, `--port`, `--listen-ip`, `--with-tools`) and `uninstall.sh`. `als --version` prints the release version.
 
 ## Thanks to
 https://github.com/librespeed/speedtest

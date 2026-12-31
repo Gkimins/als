@@ -4,77 +4,98 @@ on:
   push:
     tags:
       - '*'
+  # Manual runs build everything and keep it as workflow artifacts,
+  # but only tag pushes publish a GitHub release.
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build-ui:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
-      - run: git submodule update --init --recursive
-      - uses: actions/setup-node@v3
+      - uses: actions/checkout@v4
         with:
-          node-version: 'lts/Hydrogen'
+          submodules: recursive
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'
           cache: 'npm'
           cache-dependency-path: 'ui/package-lock.json'
       - run: npm ci
         working-directory: ./ui/
       - run: npm run build
         working-directory: ./ui/
-      - uses: actions/upload-artifact@master
+      - uses: actions/upload-artifact@v4
         with:
           name: ui
           path: ./ui/dist
-  build-linux:
+
+  build:
     runs-on: ubuntu-latest
     needs: build-ui
     strategy:
       matrix:
-        goos: [linux]
-        goarch: [amd64, arm64]
+        include:
+          - { goos: linux, goarch: amd64 }
+          - { goos: linux, goarch: arm64 }
+          - { goos: darwin, goarch: amd64 }
+          - { goos: darwin, goarch: arm64 }
+    env:
+      GOOS: ${{ matrix.goos }}
+      GOARCH: ${{ matrix.goarch }}
+      # Static binary: no dependency on the host's C library.
+      CGO_ENABLED: '0'
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-go@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
         with:
           go-version-file: 'backend/go.mod'
           cache-dependency-path: 'backend/go.sum'
-      - uses: actions/download-artifact@master
+      - uses: actions/download-artifact@v4
         with:
           name: ui
           path: backend/embed/ui
-      - name: Build for Linux
+
+      - name: Build
         working-directory: ./backend
         run: |
-          env GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }} go build -v -o als-${{ matrix.goos }}-${{ matrix.goarch }}
-      - uses: svenstaro/upload-release-action@v2
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then VERSION="${GITHUB_REF_NAME}"; else VERSION="dev-${GITHUB_SHA::7}"; fi
+          mkdir -p ../dist
+          go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o "../dist/als-${GOOS}-${GOARCH}"
+
+      - name: Package Linux tarball
+        if: matrix.goos == 'linux'
+        run: |
+          NAME="als-${GOOS}-${GOARCH}"
+          mkdir -p "pkg/${NAME}"
+          cp "dist/${NAME}" "pkg/${NAME}/als"
+          cp packaging/linux/install.sh packaging/linux/uninstall.sh \
+             packaging/linux/als.service packaging/linux/als.env "pkg/${NAME}/"
+          chmod 0755 "pkg/${NAME}/als" "pkg/${NAME}/install.sh" "pkg/${NAME}/uninstall.sh"
+          tar -C pkg -czf "dist/${NAME}.tar.gz" "${NAME}"
+          tar -tzvf "dist/${NAME}.tar.gz"
+
+      - uses: actions/upload-artifact@v4
         with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file: backend/als-${{ matrix.goos }}-${{ matrix.goarch }}
-          asset_name: als-${{ matrix.goos }}-${{ matrix.goarch }}
-          tag: ${{ github.ref }}
-  build-macos:
+          name: dist-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: dist/*
+
+  release:
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
-    needs: build-ui
-    strategy:
-      matrix:
-        goos: [darwin]
-        goarch: [amd64, arm64]
+    needs: build
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-go@v4
+      - uses: actions/download-artifact@v4
         with:
-          go-version-file: 'backend/go.mod'
-          cache-dependency-path: 'backend/go.sum'
-      - uses: actions/download-artifact@master
+          pattern: dist-*
+          merge-multiple: true
+          path: dist
+      - name: Checksums
+        working-directory: ./dist
+        run: sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - uses: softprops/action-gh-release@v2
         with:
-          name: ui
-          path: backend/embed/ui
-      - name: Build for macOS
-        working-directory: ./backend
-        run: |
-          env GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }} go build -v -o als-${{ matrix.goos }}-${{ matrix.goarch }}
-      - uses: svenstaro/upload-release-action@v2
-        with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file: backend/als-${{ matrix.goos }}-${{ matrix.goarch }}
-          asset_name: als-${{ matrix.goos }}-${{ matrix.goarch }}
-          tag: ${{ github.ref }}
+          files: dist/*
+          generate_release_notes: true

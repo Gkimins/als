@@ -21,7 +21,9 @@ Backend (from `backend/`, Go 1.21):
 - Full image: `docker build -t als .` from repo root (`Dockerfile.cn` is the China-mirror variant). Runtime tools (iperf3, mtr, traceroute, nexttrace, speedtest CLI) are installed by `scripts/install-software.sh` in the image; iperf3 is auto-disabled if not on PATH.
 - No test suite exists. When testing handlers with `httptest`, give each request a cancellable context: `client.HandleQueue` blocks until the queued request's context is done, which a real server does when the handler returns.
 
-CI: `.github/workflows/docker-image.yml` builds multi-arch images and pushes them to `ghcr.io/<owner>/<repo>` (tags: `latest` on `master`, git tag, `sha-*`; PRs build without pushing). `release.yml` builds linux/darwin amd64/arm64 binaries on tag push.
+CI: `.github/workflows/docker-image.yml` builds multi-arch images and pushes them to `ghcr.io/<owner>/<repo>` (tags: `latest` on `master`, git tag, `sha-*`; PRs build without pushing). `release.yml` (tag push, or manual run without publishing) builds static (`CGO_ENABLED=0`) linux/darwin amd64/arm64 binaries with `-X main.version=<tag>`, packages `als-linux-*.tar.gz` from `packaging/linux/` (`install.sh`, `uninstall.sh`, `als.service`, `als.env`), and publishes a GitHub release with `SHA256SUMS`.
+
+**Non-Docker install** (`packaging/linux/`): POSIX `sh` scripts (must also run under `dash`/BusyBox; `.gitattributes` keeps them LF and git tracks them as executable). The systemd unit runs as user `als` with ambient `CAP_NET_RAW` + `CAP_NET_BIND_SERVICE` (raw-ICMP ping, ports < 1024; inherited by web-shell tools). Don't add `NoNewPrivileges` (breaks setuid `mtr-packet`). Never reuse `scripts/install-speedtest.sh` on a host — it ends with `rm -rf /tmp/*`.
 
 ## Architecture
 

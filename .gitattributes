@@ -1,0 +1,4 @@
+# Keep shell scripts and the systemd unit LF on every platform
+*.sh text eol=lf
+*.service text eol=lf
+packaging/** text eol=lf
